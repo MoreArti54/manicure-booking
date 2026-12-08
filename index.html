@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Запись на маникюр</title>
+
+  
+  <style>
+    /* Общие настройки размеров */
+    * {
+      box-sizing: border-box;
+    }
+
+    /* Фон и основной текст страницы */
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f2c3d5;
+      color: #30262c;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Ширина содержимого */
+    main {
+      max-width: 420px;
+      margin: 30px auto;
+    }
+
+    h1 {
+      font-size: 28px;
+    }
+
+    p {
+      color: #71636b;
+      line-height: 1.5;
+    }
+
+    /* Общий вид всех кнопок */
+    button {
+      display: block;
+      width: 100%;
+      margin: 12px 0;
+      padding: 20px;
+      border: 3px solid #ffffff;
+      border-radius: 16px;
+      background: rgb(1, 1, 1);
+      color: #d6469c;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    /* Наведение курсора на кнопку */
+    button:hover {
+      border-color: #ab4275;
+      background: #4f4e4f;
+    }
+
+    /* Выделение при управлении с клавиатуры */
+    button:focus-visible {
+      outline: 3px solid #8d3c65;
+      outline-offset: 3px;
+    }
+
+    /* Вид выбранной услуги */
+    .service[aria-pressed="true"] {
+      border-color: #050505;
+      background: #f6f5f6;
+      box-shadow: inset 0 0 0 1px #a8537c;
+    }
+
+    /* Кнопки продолжения и возврата */
+    .primary {
+      background: #a8537c;
+      border-color: #030303;
+      color: white;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .primary:hover {
+      background: #873d61;
+      border-color: #873d61;
+    }
+
+    /* Текст выбранной услуги */
+    #selection {
+      font-weight: 600;
+      color: #8d3c65;
+    }
+
+    /* Карточка с итогом выбора */
+    .summary {
+      margin: 24px 0;
+      padding: 20px;
+      border: 1px solid #eadce3;
+      border-radius: 16px;
+      background: white;
+    }
+
+    .summary h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .demo-note {
+      margin-top: 24px;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* Скрытые элементы не занимают место */
+    [hidden] {
+      display: none !important;
+    }
+  /* Выбранная кнопка времени */
+button[data-time][aria-pressed="true"] {
+  background: #f6f5f6;
+  color: #702e50;
+  border-color: #702e50;
+}
+ /* Поле имени клиента */
+label[for="client-name"] {
+  display: block;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: #30262c;
+  font-size: 18px;
+  font-weight: 700;
+}
+#client-name {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin: 10px 0 20px;
+  padding: 16px;
+  border: 2px solid #8d3c65;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #30262c;
+  font: inherit;
+  font-size: 16px;
+}
+
+#client-name::placeholder {
+  color: #71636b;
+}
+
+#client-name:focus {
+  outline: 3px solid #8d3c65;
+  outline-offset: 2px;
+}
+  /* Подпись над полем телефона */
+label[for="client-phone"] {
+  display: block;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: #30262c;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Поле телефона */
+#client-phone {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin: 10px 0 20px;
+  padding: 16px;
+  border: 2px solid #8d3c65;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #30262c;
+  font: inherit;
+  font-size: 16px;
+}
+
+/* Подсказка с примером номера */
+#client-phone::placeholder {
+  color: #71636b;
+}
+
+/* Обводка при нажатии на поле */
+#client-phone:focus {
+  outline: 3px solid #8d3c65;
+  outline-offset: 2px;
+}
+  </style>
+</head>
+
+<body>
+  <main>
+    <p>Студия Анны · Онлайн-запись</p>
+
+    <!-- Первый экран: выбор услуги -->
+    <section id="services-screen" aria-labelledby="services-heading">
+      <h1 id="services-heading">Выберите услугу</h1>
+
+      <p>
+        Сначала выберите процедуру.
+        На этом этапе проверяем выбор и переход между экранами.
+      </p>
+
+      <button
+        class="service"
+        type="button"
+        data-service="classic"
+        aria-pressed="false"
+      >
+        <strong>Маникюр без покрытия</strong><br>
+        60 минут · 1 500 ₽
+      </button>
+
+      <button
+        class="service"
+        type="button"
+        data-service="gel"
+        aria-pressed="false"
+      >
+        <strong>Маникюр с гель-лаком</strong><br>
+        120 минут · 2 500 ₽
+      </button>
+
+      <button
+        class="service"
+        type="button"
+        data-service="removal"
+        aria-pressed="false"
+      >
+        <strong>Снятие и маникюр с гель-лаком</strong><br>
+        150 минут · 2 800 ₽
+      </button>
+
+      <p id="selection" role="status">
+        Услуга пока не выбрана.
+      </p>
+
+      <button
+        id="continue-button"
+        class="primary"
+        type="button"
+        hidden
+      >
+        Продолжить →
+      </button>
+    </section>
+
+    <!-- Второй экран: итог выбора -->
+    <section
+      id="summary-screen"
+      aria-labelledby="summary-heading"
+      hidden
+    >
+      <h1 id="summary-heading" tabindex="-1">Ваш выбор</h1>
+
+      <div class="summary">
+        <h2 id="chosen-name"></h2>
+        <p id="chosen-duration"></p>
+        <p id="chosen-price"></p>
+      </div>
+
+      <label for="booking-date">Выберите дату визита</label>
+
+<input
+  id="booking-date"
+  type="date"
+  required
+>
+
+
+<p id="date-status" role="status">
+  Дата пока не выбрана.
+</p>
+<div id="time-section" hidden>
+  <h2>Выберите время</h2>
+<p>Учебное расписание — занятость пока не проверяется.</p>
+
+<div id="time-options">
+  <button type="button" data-time="10:00">10:00</button>
+  <button type="button" data-time="12:00">12:00</button>
+  <button type="button" data-time="14:00">14:00</button>
+  <button type="button" data-time="16:00">16:00</button>
+</div>
+
+<p id="time-status" role="status">
+  Время пока не выбрано.
+</p></div>
+<button
+  id="review-button"
+  class="primary"
+  type="button"
+  hidden
+>
+  Продолжить →
+</button>
+
+<p>
+  Это учебный выбор даты. Расписание мастера
+  пока не проверяется, запись не создается.
+</p>
+
+      <button id="back-button" class="primary" type="button">
+        ← Изменить услугу
+      </button>
+    </section>
+
+    <!-- Экран проверки перед подтверждением -->
+<section
+  id="review-screen"
+  aria-labelledby="review-heading"
+  hidden
+>
+  <h1 id="review-heading" tabindex="-1">Проверьте запись</h1>
+
+  <div class="summary">
+    <h2 id="review-service"></h2>
+    <p id="review-date"></p>
+    <p id="review-time"></p>
+    <p id="review-duration"></p>
+    <p id="review-price"></p>
+  </div>
+
+  <p>
+    Запись пока не создана. Проверьте услугу, дату и время.
+  </p>
+
+  <label for="client-name">Ваше имя</label>
+
+<input
+  id="client-name"
+  type="text"
+  name="client-name"
+  autocomplete="given-name"
+  placeholder="Например, Анна"
+  maxlength="60"
+  required
+>
+<label for="client-phone">Телефон для связи</label>
+
+<input
+  id="client-phone"
+  type="tel"
+  name="client-phone"
+  autocomplete="tel"
+  placeholder="+7 999 123-45-67"
+  maxlength="25"
+  required
+>
+<button
+  id="confirm-booking-button"
+  class="primary"
+  type="button"
+>
+  Подтвердить запись
+</button>
+
+<p id="contact-status" role="status"></p>  
+<button
+    id="edit-booking-button"
+    class="primary"
+    type="button"
+  >
+    ← Изменить дату или время
+  </button>
+</section>
+    <noscript>
+      <p>Чтобы выбрать услугу, включите JavaScript в браузере.</p>
+    </noscript>
+
+    <p class="demo-note">
+      Учебная версия · Цены приведены для примера.<br>
+      Данные не сохраняются после обновления страницы.
+    </p>
+  </main>
+
+  <script>
+const BOOKING_URL = 'https://script.google.com/macros/s/AKfycbwyjPpu4wK1erx7Q3ngPpEFSoKPJNzaYGYEZ887Vkw3QBheAXj0Ba1BL3aPF5NDTzpa/exec';    // Данные услуг: название, длительность и цена.
+    const services = {
+      classic: {
+        name: 'Маникюр без покрытия',
+        duration: 60,
+        price: 1500
+      },
+      gel: {
+        name: 'Маникюр с гель-лаком',
+        duration: 120,
+        price: 2500
+      },
+      removal: {
+        name: 'Снятие и маникюр с гель-лаком',
+        duration: 150,
+        price: 2800
+      }
+    };
+
+    // Находим элементы страницы.
+    const serviceButtons = document.querySelectorAll('.service');
+    const selectionText = document.getElementById('selection');
+    const continueButton = document.getElementById('continue-button');
+    const backButton = document.getElementById('back-button');
+    const servicesScreen = document.getElementById('services-screen');
+    const summaryScreen = document.getElementById('summary-screen');
+
+    // Пока ничего не выбрано.
+    let selectedServiceId = null;
+
+    // Превращаем число 1500 в строку «1 500 ₽».
+    function formatPrice(price) {
+      return price.toLocaleString('ru-RU') + ' ₽';
+    }
+
+    // Обрабатываем выбор услуги.
+    serviceButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        selectedServiceId = button.dataset.service;
+        const service = services[selectedServiceId];
+
+        // Выделяем только выбранную кнопку.
+        serviceButtons.forEach(function (item) {
+          item.setAttribute(
+            'aria-pressed',
+            String(item === button)
+          );
+        });
+
+        selectionText.textContent = 'Вы выбрали: ' + service.name;
+
+        // Показываем кнопку продолжения.
+        continueButton.hidden = false;
+                // Если дата уже выбрана, обновляем список времени
+        // с учётом новой услуги и её длительности.
+        if (dateInput.value && dateInput.validity.valid) {
+          loadAvailableTimes();
+        }
+      });
+    });
+
+    // Переходим на экран итогов.
+    continueButton.addEventListener('click', function () {
+      if (selectedServiceId === null) {
+        return;
+      }
+
+      const service = services[selectedServiceId];
+
+      document.getElementById('chosen-name').textContent =
+        service.name;
+
+      document.getElementById('chosen-duration').textContent =
+        'Длительность: ' + service.duration + ' минут';
+
+      document.getElementById('chosen-price').textContent =
+        'Стоимость: ' + formatPrice(service.price);
+
+      servicesScreen.hidden = true;
+      summaryScreen.hidden = false;
+
+      document.getElementById('summary-heading').focus();
+    });
+
+    // Возвращаемся, сохраняя выбранную услугу.
+    backButton.addEventListener('click', function () {
+      summaryScreen.hidden = true;
+      servicesScreen.hidden = false;
+
+      const selectedButton = document.querySelector(
+        '[data-service="' + selectedServiceId + '"]'
+      );
+
+      if (selectedButton) {
+        selectedButton.focus();
+      }
+    });
+  // Находим календарь и текст под ним.
+const dateInput = document.getElementById('booking-date');
+const dateStatus = document.getElementById('date-status');
+// Получаем сегодняшнюю дату по времени устройства.
+const today = new Date();
+
+const year = today.getFullYear();
+const month = String(today.getMonth() + 1).padStart(2, '0');
+const day = String(today.getDate()).padStart(2, '0');
+
+// Устанавливаем минимальную дату для календаря.
+dateInput.min = `${year}-${month}-${day}`;
+
+// Когда пользователь меняет дату — обновляем текст.
+dateInput.addEventListener('change', function () {
+  const timeSection = document.getElementById('time-section');
+
+  // Сначала скрываем время при любом изменении даты.
+  timeSection.hidden = true;
+
+  if (!dateInput.value) {
+    dateStatus.textContent = 'Дата пока не выбрана.';
+    return;
+  }
+
+  if (!dateInput.validity.valid) {
+    dateStatus.textContent =
+      'Выберите сегодняшнюю или будущую дату.';
+    return;
+  }
+
+  const parts = dateInput.value.split('-');
+
+  dateStatus.textContent =
+    'Вы выбрали: ' + parts[2] + '.' + parts[1] + '.' + parts[0];
+
+  // Загружаем только свободные варианты времени.
+  loadAvailableTimes();
+});
+ // Находим кнопки времени и подпись под ними.
+const timeButtons = document.querySelectorAll('[data-time]');
+const timeStatus = document.getElementById('time-status');
+
+// Пока время не выбрано.
+let selectedTime = null;
+// Номер запроса защищает от устаревших ответов при смене даты.
+let availabilityRequestId = 0;
+
+// Загружаем занятые интервалы и показываем свободное время.
+async function loadAvailableTimes() {
+  const requestId = ++availabilityRequestId;
+  const timeSection = document.getElementById('time-section');
+  const reviewButton = document.getElementById('review-button');
+
+  selectedTime = null;
+  reviewButton.hidden = true;
+
+  timeButtons.forEach(function (button) {
+    button.hidden = true;
+    button.setAttribute('aria-pressed', 'false');
+  });
+
+  timeSection.hidden = true;
+
+  if (
+    !selectedServiceId ||
+    !dateInput.value ||
+    !dateInput.validity.valid
+  ) {
+    return;
+  }
+
+  const date = dateInput.value;
+  const service = services[selectedServiceId];
+
+  timeSection.hidden = false;
+  timeStatus.textContent = 'Проверяем свободное время…';
+
+  try {
+    const url = new URL(BOOKING_URL);
+    url.searchParams.set('action', 'availability');
+    url.searchParams.set('date', date);
+    url.searchParams.set('_', String(Date.now()));
+
+    const response = await fetch(url.toString(), {
+      cache: 'no-store'
+    });
+
+    if (!response.ok) {
+      throw new Error('Не удалось загрузить время.');
+    }
+
+    const result = await response.json();
+
+    // Пользователь уже сменил дату или услугу — этот ответ не нужен.
+    if (requestId !== availabilityRequestId) {
+      return;
+    }
+
+    if (
+      result.success !== true ||
+      result.date !== date ||
+      !Array.isArray(result.busy)
+    ) {
+      throw new Error('Сервер не вернул список занятых интервалов.');
+    }
+
+    const intervalsValid = result.busy.every(function (interval) {
+      return (
+        interval &&
+        Number.isFinite(interval.start) &&
+        Number.isFinite(interval.end) &&
+        interval.start >= 0 &&
+        interval.end > interval.start &&
+        interval.end <= 1440
+      );
+    });
+
+    if (!intervalsValid) {
+      throw new Error('Некорректные данные о занятости.');
+    }
+
+    let availableCount = 0;
+
+    timeButtons.forEach(function (button) {
+      const parts = button.dataset.time.split(':');
+      const start = Number(parts[0]) * 60 + Number(parts[1]);
+      const end = start + service.duration;
+
+      const overlaps = result.busy.some(function (interval) {
+        return start < interval.end && end > interval.start;
+      });
+
+      const available = !overlaps && end <= 1440;
+
+      button.hidden = !available;
+
+      if (available) {
+        availableCount++;
+      }
+    });
+
+    timeStatus.textContent = availableCount > 0
+      ? 'Выберите свободное время.'
+      : 'На эту дату свободного времени нет. Выберите другую дату.';
+
+  } catch (error) {
+    if (requestId !== availabilityRequestId) {
+      return;
+    }
+
+    timeStatus.textContent =
+      'Не удалось проверить свободное время. Выберите дату повторно.';
+
+    console.error(error);
+  }
+}
+
+// Обрабатываем нажатие на каждую кнопку.
+timeButtons.forEach(function (button) {
+  button.setAttribute('aria-pressed', 'false');
+
+  button.addEventListener('click', function () {
+    selectedTime = button.dataset.time;
+    document.getElementById('review-button').hidden = false;
+
+    timeButtons.forEach(function (item) {
+      item.setAttribute('aria-pressed', String(item === button));
+    });
+
+    timeStatus.textContent = 'Вы выбрали время: ' + selectedTime;
+  });
+});
+
+// Если дата изменилась, прежний выбор времени сбрасывается.
+dateInput.addEventListener('change', function () {
+  selectedTime = null;
+  document.getElementById('review-button').hidden = true;
+  timeStatus.textContent = 'Время пока не выбрано.';
+
+  timeButtons.forEach(function (button) {
+    button.setAttribute('aria-pressed', 'false');
+  });
+});
+
+// Открываем экран проверки записи.
+document.getElementById('review-button').addEventListener('click', function () {
+  // Не продолжаем без услуги, допустимой даты и времени.
+  if (
+    !selectedServiceId ||
+    !dateInput.value ||
+    !dateInput.validity.valid ||
+    !selectedTime
+  ) {
+    return;
+  }
+
+  const service = services[selectedServiceId];
+  const dateParts = dateInput.value.split('-');
+
+  document.getElementById('review-service').textContent =
+    service.name;
+
+  document.getElementById('review-date').textContent =
+    'Дата: ' + dateParts[2] + '.' + dateParts[1] + '.' + dateParts[0];
+
+  document.getElementById('review-time').textContent =
+    'Время: ' + selectedTime;
+
+  document.getElementById('review-duration').textContent =
+    'Длительность: ' + service.duration + ' минут';
+
+  document.getElementById('review-price').textContent =
+    'Стоимость: ' + formatPrice(service.price);
+
+  document.getElementById('summary-screen').hidden = true;
+  document.getElementById('review-screen').hidden = false;
+  document.getElementById('review-heading').focus();
+});
+
+// Возвращаемся к выбору даты и времени.
+document.getElementById('edit-booking-button').addEventListener('click', function () {
+  document.getElementById('review-screen').hidden = true;
+  document.getElementById('summary-screen').hidden = false;
+  document.getElementById('review-button').focus();
+});
+// Проверяем данные и отправляем заявку в Google Таблицу.
+document.getElementById('confirm-booking-button')
+  .addEventListener('click', async function () {
+    const button = this;
+    const nameInput = document.getElementById('client-name');
+    const phoneInput = document.getElementById('client-phone');
+    const status = document.getElementById('contact-status');
+
+    if (button.disabled) {
+      return;
+    }
+
+    const name = nameInput.value.trim();
+    const phone = phoneInput.value.trim();
+    const phoneDigits = phone.replace(/\D/g, '');
+
+    if (name === '') {
+      status.textContent = 'Пожалуйста, введите ваше имя.';
+      nameInput.focus();
+      return;
+    }
+
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      status.textContent = 'Введите телефон: от 10 до 15 цифр.';
+      phoneInput.focus();
+      return;
+    }
+
+    if (
+      !selectedServiceId ||
+      !dateInput.value ||
+      !dateInput.validity.valid ||
+      !selectedTime
+    ) {
+      status.textContent = 'Проверьте услугу, дату и время.';
+      return;
+    }
+
+    const service = services[selectedServiceId];
+
+    const booking = {
+      serviceId: selectedServiceId,      
+      service: service.name,
+      duration: service.duration,
+      price: service.price,
+      date: dateInput.value,
+      time: selectedTime,
+      name: name,
+      phone: phone
+    };
+
+    button.disabled = true;
+    button.textContent = 'Отправляем…';
+    status.textContent = 'Сохраняем вашу заявку…';
+
+    try {
+      const body = new URLSearchParams();
+      body.set('booking', JSON.stringify(booking));
+
+      const response = await fetch(BOOKING_URL, {
+        method: 'POST',
+        body: body
+      });
+
+      if (!response.ok) {
+        throw new Error('Ошибка ответа сервера.');
+      }
+
+      const result = await response.json();
+
+      if (result.success !== true) {
+        status.textContent =
+          result.message || 'Не удалось сохранить запись.';
+
+        button.disabled = false;
+        button.textContent = 'Подтвердить запись';
+        return;
+      }
+
+      status.textContent =
+        'Заявка сохранена! Время визита ещё требует подтверждения.';
+      button.textContent = 'Заявка отправлена';
+
+    } catch (error) {
+      status.textContent =
+        'Не удалось получить подтверждение. Проверьте таблицу перед повторной отправкой, чтобы не создать дубликат.';
+
+      button.disabled = false;
+      button.textContent = 'Подтвердить запись';
+      console.error(error);
+    }
+  });
+</script>
+</body>
+</html>
