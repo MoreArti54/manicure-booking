@@ -199,8 +199,7 @@ label[for="client-phone"] {
       <h1 id="services-heading">Выберите услугу</h1>
 
       <p>
-        Сначала выберите процедуру.
-        На этом этапе проверяем выбор и переход между экранами.
+        Выберите процедуру, затем удобные дату и время.
       </p>
 
       <button
@@ -275,7 +274,7 @@ label[for="client-phone"] {
 </p>
 <div id="time-section" hidden>
   <h2>Выберите время</h2>
-<p>Учебное расписание — занятость пока не проверяется.</p>
+<p>Выберите свободное время для записи.</p>
 
 <div id="time-options">
   <button type="button" data-time="10:00">10:00</button>
@@ -297,8 +296,8 @@ label[for="client-phone"] {
 </button>
 
 <p>
-  Это учебный выбор даты. Расписание мастера
-  пока не проверяется, запись не создается.
+  После выбора даты и времени нажмите «Продолжить»,
+  чтобы проверить запись и указать контактные данные.
 </p>
 
       <button id="back-button" class="primary" type="button">
@@ -370,8 +369,7 @@ label[for="client-phone"] {
     </noscript>
 
     <p class="demo-note">
-      Учебная версия · Цены приведены для примера.<br>
-      Данные не сохраняются после обновления страницы.
+      Студия Анны · Онлайн-запись
     </p>
   </main>
 
@@ -752,7 +750,7 @@ document.getElementById('confirm-booking-button')
 
     button.disabled = true;
     button.textContent = 'Отправляем…';
-    status.textContent = 'Сохраняем вашу заявку…';
+    status.textContent = 'Сохраняем вашу запись…';
 
     try {
       const body = new URLSearchParams();
@@ -778,9 +776,27 @@ document.getElementById('confirm-booking-button')
         return;
       }
 
+      // Показываем, что запись уже создана.
+      document.getElementById('review-heading').textContent =
+        'Вы записаны!';
+
+      // Меняем пояснение под карточкой записи.
+      document.querySelector('#review-screen > p').textContent =
+        'Запись подтверждена. Услуга, дата и время указаны выше.';
+
+      // Оставляем контакты видимыми, но запрещаем их редактировать.
+      nameInput.readOnly = true;
+      phoneInput.readOnly = true;
+
+      // Эта кнопка не изменяет запись в таблице, поэтому скрываем её.
+      document.getElementById('edit-booking-button').hidden = true;
+
       status.textContent =
-        'Заявка сохранена! Время визита ещё требует подтверждения.';
-      button.textContent = 'Заявка отправлена';
+        '✅ Ждём вас в назначенное время 💅';
+      button.textContent = 'Запись подтверждена';
+
+      // Переводим фокус на заголовок успешной записи.
+      document.getElementById('review-heading').focus();
 
     } catch (error) {
       status.textContent =
