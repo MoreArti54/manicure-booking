@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <title>Запись на маникюр</title>
+    <!-- Официальная библиотека Telegram Mini Apps -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   
   <style>
@@ -115,7 +117,26 @@
     [hidden] {
       display: none !important;
     }
-  /* Выбранная кнопка времени */
+  /* Компактная сетка кнопок времени */
+#time-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+
+/* Размер и вид кнопок времени */
+#time-options button[data-time] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 6px;
+  border: 2px solid #ffffff;
+  border-radius: 10px;
+  font-size: 15px;
+  text-align: center;
+}
+    /* Выбранная кнопка времени */
 button[data-time][aria-pressed="true"] {
   background: #f6f5f6;
   color: #702e50;
@@ -187,12 +208,69 @@ label[for="client-phone"] {
   outline: 3px solid #8d3c65;
   outline-offset: 2px;
 }
+/* Переключатель периода в кабинете */
+#master-period {
+  display: block;
+  width: 100%;
+  margin: 8px 0 20px;
+  padding: 14px;
+  border: 2px solid #8d3c65;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #30262c;
+  font: inherit;
+}
+
+#master-period:focus-visible {
+  outline: 3px solid #8d3c65;
+  outline-offset: 2px;
+}
+/* Поля редактирования рабочего графика */
+.schedule-fields {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.schedule-fields label {
+  display: grid;
+  gap: 6px;
+  color: #30262c;
+  font-weight: 600;
+}
+
+.schedule-fields select,
+.schedule-fields input[type="time"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 2px solid #8d3c65;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #30262c;
+  font: inherit;
+}
+
+.schedule-fields select:focus-visible,
+.schedule-fields input[type="time"]:focus-visible {
+  outline: 3px solid #8d3c65;
+  outline-offset: 2px;
+}  
   </style>
 </head>
 
 <body>
   <main>
     <p>Студия Анны · Онлайн-запись</p>
+        <!-- Вход в кабинет; показываем только внутри Telegram -->
+    <button
+      id="open-master-button"
+      class="primary"
+      type="button"
+      hidden
+    >
+      Кабинет мастера
+    </button>
 
     <!-- Первый экран: выбор услуги -->
     <section id="services-screen" aria-labelledby="services-heading">
@@ -276,12 +354,7 @@ label[for="client-phone"] {
   <h2>Выберите время</h2>
 <p>Выберите свободное время для записи.</p>
 
-<div id="time-options">
-  <button type="button" data-time="10:00">10:00</button>
-  <button type="button" data-time="12:00">12:00</button>
-  <button type="button" data-time="14:00">14:00</button>
-  <button type="button" data-time="16:00">16:00</button>
-</div>
+<div id="time-options"></div>
 
 <p id="time-status" role="status">
   Время пока не выбрано.
@@ -364,6 +437,51 @@ label[for="client-phone"] {
     ← Изменить дату или время
   </button>
 </section>
+    <!-- Кабинет мастера -->
+    <section
+      id="master-screen"
+      aria-labelledby="master-heading"
+      hidden
+    >
+      <h1 id="master-heading" tabindex="-1">
+        Кабинет мастера
+      </h1>
+
+      <p id="master-status" role="status">
+        Выберите раздел кабинета.
+      </p>
+
+      <button
+        id="master-bookings-button"
+        class="primary"
+        type="button"
+      >
+        Записи клиентов
+      </button>
+
+      <button
+        id="master-schedule-button"
+        class="primary"
+        type="button"
+      >
+        Рабочий график
+      </button>
+      <label for="master-period">Период от сегодняшнего дня</label>
+
+      <select id="master-period">
+        <option value="14">14 дней</option>
+        <option value="30">30 дней</option>
+      </select>
+      <div id="master-content"></div>
+
+      <button
+        id="close-master-button"
+        class="primary"
+        type="button"
+      >
+        ← К записи клиента
+      </button>
+    </section>
     <noscript>
       <p>Чтобы выбрать услугу, включите JavaScript в браузере.</p>
     </noscript>
@@ -375,6 +493,21 @@ label[for="client-phone"] {
 
   <script>
 const BOOKING_URL = 'https://script.google.com/macros/s/AKfycbwyjPpu4wK1erx7Q3ngPpEFSoKPJNzaYGYEZ887Vkw3QBheAXj0Ba1BL3aPF5NDTzpa/exec';    // Данные услуг: название, длительность и цена.
+    // Подключаем возможности Telegram, если сайт открыт внутри него.
+const telegramApp = window.Telegram
+  ? window.Telegram.WebApp
+  : null;
+
+// Эти данные сервер проверяет перед доступом к кабинету.
+// Не сохраняем их в localStorage и не выводим в журнал.
+const telegramInitData = telegramApp
+  ? telegramApp.initData || ''
+  : '';
+
+if (telegramApp && telegramInitData) {
+  telegramApp.ready();
+  telegramApp.expand();
+}
     const services = {
       classic: {
         name: 'Маникюр без покрытия',
@@ -510,124 +643,22 @@ dateInput.addEventListener('change', function () {
   // Загружаем только свободные варианты времени.
   loadAvailableTimes();
 });
- // Находим кнопки времени и подпись под ними.
-const timeButtons = document.querySelectorAll('[data-time]');
+ // Находим контейнер кнопок и подпись под ними.
+const timeOptions = document.getElementById('time-options');
+const timeButtons = timeOptions.querySelectorAll('[data-time]');
 const timeStatus = document.getElementById('time-status');
+
+// Получаем кнопки из контейнера — они будут создаваться динамически.
+function getTimeButtons() {
+  return timeOptions.querySelectorAll('[data-time]');
+}
 
 // Пока время не выбрано.
 let selectedTime = null;
+
 // Номер запроса защищает от устаревших ответов при смене даты.
 let availabilityRequestId = 0;
 
-// Загружаем занятые интервалы и показываем свободное время.
-async function loadAvailableTimes() {
-  const requestId = ++availabilityRequestId;
-  const timeSection = document.getElementById('time-section');
-  const reviewButton = document.getElementById('review-button');
-
-  selectedTime = null;
-  reviewButton.hidden = true;
-
-  timeButtons.forEach(function (button) {
-    button.hidden = true;
-    button.setAttribute('aria-pressed', 'false');
-  });
-
-  timeSection.hidden = true;
-
-  if (
-    !selectedServiceId ||
-    !dateInput.value ||
-    !dateInput.validity.valid
-  ) {
-    return;
-  }
-
-  const date = dateInput.value;
-  const service = services[selectedServiceId];
-
-  timeSection.hidden = false;
-  timeStatus.textContent = 'Проверяем свободное время…';
-
-  try {
-    const url = new URL(BOOKING_URL);
-    url.searchParams.set('action', 'availability');
-    url.searchParams.set('date', date);
-    url.searchParams.set('_', String(Date.now()));
-
-    const response = await fetch(url.toString(), {
-      cache: 'no-store'
-    });
-
-    if (!response.ok) {
-      throw new Error('Не удалось загрузить время.');
-    }
-
-    const result = await response.json();
-
-    // Пользователь уже сменил дату или услугу — этот ответ не нужен.
-    if (requestId !== availabilityRequestId) {
-      return;
-    }
-
-    if (
-      result.success !== true ||
-      result.date !== date ||
-      !Array.isArray(result.busy)
-    ) {
-      throw new Error('Сервер не вернул список занятых интервалов.');
-    }
-
-    const intervalsValid = result.busy.every(function (interval) {
-      return (
-        interval &&
-        Number.isFinite(interval.start) &&
-        Number.isFinite(interval.end) &&
-        interval.start >= 0 &&
-        interval.end > interval.start &&
-        interval.end <= 1440
-      );
-    });
-
-    if (!intervalsValid) {
-      throw new Error('Некорректные данные о занятости.');
-    }
-
-    let availableCount = 0;
-
-    timeButtons.forEach(function (button) {
-      const parts = button.dataset.time.split(':');
-      const start = Number(parts[0]) * 60 + Number(parts[1]);
-      const end = start + service.duration;
-
-      const overlaps = result.busy.some(function (interval) {
-        return start < interval.end && end > interval.start;
-      });
-
-      const available = !overlaps && end <= 1440;
-
-      button.hidden = !available;
-
-      if (available) {
-        availableCount++;
-      }
-    });
-
-    timeStatus.textContent = availableCount > 0
-      ? 'Выберите свободное время.'
-      : 'На эту дату свободного времени нет. Выберите другую дату.';
-
-  } catch (error) {
-    if (requestId !== availabilityRequestId) {
-      return;
-    }
-
-    timeStatus.textContent =
-      'Не удалось проверить свободное время. Выберите дату повторно.';
-
-    console.error(error);
-  }
-}
 
 // Обрабатываем нажатие на каждую кнопку.
 timeButtons.forEach(function (button) {
@@ -807,6 +838,457 @@ document.getElementById('confirm-booking-button')
       console.error(error);
     }
   });
+// Навигация между клиентской частью и кабинетом.
+const masterScreen = document.getElementById('master-screen');
+const openMasterButton = document.getElementById(
+  'open-master-button'
+);
+
+// Запоминаем клиентский экран, чтобы вернуться на него.
+let clientScreenBeforeMaster = 'services-screen';
+
+const clientScreenIds = [
+  'services-screen',
+  'summary-screen',
+  'review-screen'
+];
+
+// Это только видимость кнопки, не проверка прав доступа.
+// Данные кабинета всегда защищаются на сервере.
+openMasterButton.hidden = !telegramInitData;
+
+openMasterButton.addEventListener('click', function () {
+  clientScreenIds.forEach(function (id) {
+    const screen = document.getElementById(id);
+
+    if (!screen.hidden) {
+      clientScreenBeforeMaster = id;
+    }
+
+    screen.hidden = true;
+  });
+
+  openMasterButton.hidden = true;
+  masterScreen.hidden = false;
+
+  document.getElementById('master-heading').focus();
+});
+
+document.getElementById('close-master-button')
+  .addEventListener('click', function () {
+    masterScreen.hidden = true;
+
+    const screen = document.getElementById(
+      clientScreenBeforeMaster
+    );
+
+    screen.hidden = false;
+    openMasterButton.hidden = !telegramInitData;
+
+    const heading = screen.querySelector('h1');
+
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus();
+    }
+  });
+// Элементы кабинета мастера.
+const masterContent = document.getElementById('master-content');
+const masterStatus = document.getElementById('master-status');
+const masterBookingsButton = document.getElementById(
+  'master-bookings-button'
+);
+
+// Защита от устаревших ответов при переключении разделов.
+let masterRequestId = 0;
+
+// Создаём текстовую строку без вставки данных через innerHTML.
+function appendMasterText(container, text) {
+  const paragraph = document.createElement('p');
+  paragraph.textContent = text;
+  container.appendChild(paragraph);
+}
+
+// Загружаем записи клиентов.
+async function loadMasterBookings() {
+  const requestId = ++masterRequestId;
+
+  const days = Number(
+    document.getElementById('master-period').value
+  );
+
+
+  masterContent.replaceChildren();
+  masterStatus.textContent = 'Загружаем записи…';
+
+  if (!telegramInitData) {
+    masterStatus.textContent =
+      'Откройте кабинет через мини-приложение в Telegram.';
+    return;
+  }
+
+  try {
+    const url = new URL(BOOKING_URL);
+    url.searchParams.set('action', 'bookings');
+    url.searchParams.set('days', String(days));
+    url.searchParams.set('initData', telegramInitData);
+    url.searchParams.set('_', String(Date.now()));
+
+    const response = await fetch(url.toString(), {
+      cache: 'no-store'
+    });
+
+    if (!response.ok) {
+      throw new Error('Не удалось связаться с сервером.');
+    }
+
+    const result = await response.json();
+
+    if (requestId !== masterRequestId || masterScreen.hidden) {
+      return;
+    }
+
+    if (result.success !== true) {
+      throw new Error(
+        result.message || 'Не удалось загрузить записи.'
+      );
+    }
+
+    if (!Array.isArray(result.bookings)) {
+      throw new Error('Сервер вернул некорректный список записей.');
+    }
+
+    if (result.bookings.length === 0) {
+          masterStatus.textContent =
+        'За выбранный период (' + days + ' дней) записей пока нет.';
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    result.bookings.forEach(function (booking) {
+      const card = document.createElement('article');
+ 
+      card.className = 'summary';
+
+      const heading = document.createElement('h2');
+      heading.textContent = booking.service;
+      card.appendChild(heading);
+
+      const parts = String(booking.date).split('-');
+      const formattedDate = parts.length === 3
+        ? parts[2] + '.' + parts[1] + '.' + parts[0]
+        : booking.date;
+
+      appendMasterText(
+        card,
+        formattedDate + ' в ' + booking.time
+      );
+
+      appendMasterText(card, 'Клиент: ' + booking.name);
+      appendMasterText(card, 'Телефон: ' + booking.phone);
+
+      appendMasterText(
+        card,
+        'Длительность: ' + booking.duration + ' минут'
+      );
+
+      appendMasterText(
+        card,
+        'Стоимость: ' + formatPrice(booking.price)
+      );
+
+      appendMasterText(card, 'Статус: ' + booking.status);
+
+      fragment.appendChild(card);
+    });
+
+    masterContent.replaceChildren(fragment);
+
+      masterStatus.textContent =
+      'Записи за ' + days + ' дней: ' +
+      result.bookings.length +
+      '. Время указано по месту работы мастера.';
+
+  } catch (error) {
+    if (requestId !== masterRequestId || masterScreen.hidden) {
+      return;
+    }
+
+    masterContent.replaceChildren();
+    masterStatus.textContent =
+      error.message || 'Не удалось загрузить записи.';
+  }
+}
+
+masterBookingsButton.addEventListener(
+  'click',
+  loadMasterBookings
+);
+
+// При выходе очищаем контакты клиентов с экрана.
+document.getElementById('close-master-button')
+  .addEventListener('click', function () {
+    masterRequestId++;
+    masterContent.replaceChildren();
+    masterStatus.textContent = 'Выберите раздел кабинета.';
+  });
+// Пока переключатель обслуживает раздел записей.
+// При подключении графика добавим выбор активного раздела.
+document.getElementById('master-period')
+  .addEventListener('change', function () {
+    if (masterScreen.hidden) {
+      return;
+    }
+
+    // Перезагружаем тот раздел кабинета,
+    // который мастер открыл последним.
+    if (masterActiveSection === 'schedule') {
+      loadMasterSchedule();
+    } else {
+      loadMasterBookings();
+    }
+  });
+// Загружаем график мастера за выбранный период.
+async function loadMasterSchedule() {
+  masterActiveSection = 'schedule';
+
+  const requestId = ++masterRequestId;
+  const days = Number(
+    document.getElementById('master-period').value
+  );
+
+  masterContent.replaceChildren();
+  masterStatus.textContent = 'Загружаем график…';
+
+  if (!telegramInitData) {
+    masterStatus.textContent =
+      'Откройте кабинет через мини-приложение в Telegram.';
+    return;
+  }
+
+  try {
+    const url = new URL(BOOKING_URL);
+    url.searchParams.set('action', 'schedule');
+    url.searchParams.set('days', String(days));
+    url.searchParams.set('initData', telegramInitData);
+    url.searchParams.set('_', String(Date.now()));
+
+    const response = await fetch(url.toString(), {
+      cache: 'no-store'
+    });
+
+    if (!response.ok) {
+      throw new Error('Не удалось связаться с сервером.');
+    }
+
+    const result = await response.json();
+
+    if (requestId !== masterRequestId || masterScreen.hidden) {
+      return;
+    }
+
+    if (
+      result.success !== true ||
+      !Array.isArray(result.days) ||
+      result.days.length !== days
+    ) {
+      throw new Error(
+        result.message || 'Сервер вернул некорректный график.'
+      );
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    result.days.forEach(function (day) {
+      const card = document.createElement('article');
+      card.className = 'summary';
+
+      const heading = document.createElement('h2');
+      const dateParts = String(day.date).split('-');
+
+      heading.textContent = dateParts.length === 3
+        ? dateParts[2] + '.' + dateParts[1] + '.' + dateParts[0]
+        : day.date;
+
+      card.appendChild(heading);
+
+      const statusLabel = document.createElement('label');
+      statusLabel.textContent = 'Статус дня';
+
+      const statusSelect = document.createElement('select');
+      statusSelect.innerHTML = `
+        <option value="Не настроено">Не настроено</option>
+        <option value="Рабочий">Рабочий</option>
+        <option value="Выходной">Выходной</option>
+      `;
+
+      statusSelect.value = day.status;
+      statusSelect.dataset.field = 'status';
+
+      const startInput = document.createElement('input');
+      startInput.type = 'time';
+      startInput.value = day.start || '';
+      startInput.dataset.field = 'start';
+      startInput.setAttribute('aria-label', 'Начало рабочего дня');
+
+      const endInput = document.createElement('input');
+      endInput.type = 'time';
+      endInput.value = day.end || '';
+      endInput.dataset.field = 'end';
+      endInput.setAttribute('aria-label', 'Конец рабочего дня');
+
+      const breakStartInput = document.createElement('input');
+      breakStartInput.type = 'time';
+      breakStartInput.value = day.breakStart || '';
+      breakStartInput.dataset.field = 'breakStart';
+      breakStartInput.setAttribute('aria-label', 'Начало перерыва');
+
+      const breakEndInput = document.createElement('input');
+      breakEndInput.type = 'time';
+      breakEndInput.value = day.breakEnd || '';
+      breakEndInput.dataset.field = 'breakEnd';
+      breakEndInput.setAttribute('aria-label', 'Конец перерыва');
+
+      const startLabel = document.createElement('label');
+      startLabel.textContent = 'Начало рабочего дня';
+      startLabel.appendChild(startInput);
+
+      const endLabel = document.createElement('label');
+      endLabel.textContent = 'Конец рабочего дня';
+      endLabel.appendChild(endInput);
+
+      const breakStartLabel = document.createElement('label');
+      breakStartLabel.textContent = 'Начало перерыва';
+      breakStartLabel.appendChild(breakStartInput);
+
+      const breakEndLabel = document.createElement('label');
+      breakEndLabel.textContent = 'Конец перерыва';
+      breakEndLabel.appendChild(breakEndInput);
+
+      const fields = document.createElement('div');
+      fields.className = 'schedule-fields';
+
+      fields.appendChild(statusLabel);
+      statusLabel.appendChild(statusSelect);
+      fields.appendChild(startLabel);
+      fields.appendChild(endLabel);
+      fields.appendChild(breakStartLabel);
+      fields.appendChild(breakEndLabel);
+
+          const saveButton = document.createElement('button');
+      saveButton.type = 'button';
+      saveButton.className = 'primary';
+      saveButton.textContent = 'Сохранить день';
+      
+
+    
+      saveButton.addEventListener('click', function () {
+        saveMasterScheduleDay({
+          date: day.date,
+          status: statusSelect.value,
+          start: startInput.value,
+          end: endInput.value,
+          breakStart: breakStartInput.value,
+          breakEnd: breakEndInput.value
+        }, saveButton);
+      });
+
+      card.appendChild(fields);
+      card.appendChild(saveButton);
+      fragment.appendChild(card);
+    });
+
+    masterContent.replaceChildren(fragment);
+    masterStatus.textContent =
+      'График на ' + days + ' дней. Измените нужный день и сохраните его.';
+
+  } catch (error) {
+    if (requestId !== masterRequestId || masterScreen.hidden) {
+      return;
+    }
+
+    masterContent.replaceChildren();
+    masterStatus.textContent =
+      error.message || 'Не удалось загрузить график.';
+  }
+}
+// Преобразуем дату YYYY-MM-DD в DD.MM.YYYY.
+function formatMasterDate(date) {
+  const parts = String(date).split('-');
+
+  return parts.length === 3
+    ? parts[2] + '.' + parts[1] + '.' + parts[0]
+    : date;
+}
+// Сохраняем один день графика через Apps Script.
+async function saveMasterScheduleDay(day, button) {
+  if (!telegramInitData) {
+    masterStatus.textContent =
+      'Откройте кабинет через мини-приложение в Telegram.';
+    return;
+  }
+
+  if (
+    !day ||
+    !day.date ||
+    !['Рабочий', 'Выходной'].includes(day.status)
+  ) {
+    masterStatus.textContent =
+      'Выберите статус «Рабочий» или «Выходной».';
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = 'Сохраняем…';
+  masterStatus.textContent = 'Сохраняем график…';
+
+  try {
+    const body = new URLSearchParams();
+
+    body.set('action', 'save_schedule_day');
+    body.set('initData', telegramInitData);
+    body.set('payload', JSON.stringify(day));
+
+    const response = await fetch(BOOKING_URL, {
+      method: 'POST',
+      body: body,
+      cache: 'no-store'
+    });
+
+    if (!response.ok) {
+      throw new Error('Не удалось связаться с сервером.');
+    }
+
+    const result = await response.json();
+
+    if (result.success !== true) {
+      throw new Error(
+        result.message || 'Не удалось сохранить график.'
+      );
+    }
+
+    masterStatus.textContent =
+      'График на ' + formatMasterDate(day.date) +
+      ' сохранён.';
+
+    button.textContent = 'Сохранено';
+
+    // Через небольшую паузу возвращаем обычную подпись кнопки.
+    setTimeout(function () {
+      button.textContent = originalText;
+    }, 1500);
+
+  } catch (error) {
+    masterStatus.textContent =
+      error.message || 'Не удалось сохранить график.';
+    button.textContent = originalText;
+  } finally {
+    button.disabled = false;
+  }
+}
 </script>
 </body>
 </html>
